@@ -393,3 +393,65 @@ describe('healthcheck', () => {
     expect(r.error).toMatch(/unreachable|down|maxpreps/i);
   });
 });
+
+describe('redirect handling', () => {
+  const redirect = (to: string) => new Response(null, { status: 302, headers: { location: to } });
+
+  it('asks fetch not to follow redirects itself, on every hop', async () => {
+    // With 'follow', the runtime would chase a cross-host Location before the
+    // allow-list ever saw it — and the stub, which ignores init, would not notice.
+    const { impl } = stubFetch({
+      onPage: (url) =>
+        url === dataUrl('BUILD1', 'a') ? redirect(dataUrl('BUILD1', 'b')) : url === dataUrl('BUILD1', 'b') ? json({ pageProps: {} }) : undefined,
+    });
+    await mk(impl).page('a');
+    const inits = (impl as unknown as ReturnType<typeof vi.fn>).mock.calls.map(([, init]) => (init as RequestInit)?.redirect);
+    expect(inits.length).toBeGreaterThan(1);
+    expect(inits.every((r) => r === 'manual')).toBe(true);
+  });
+
+  it('cancels the body of a redirect it does not read', async () => {
+    let cancelled = false;
+    const body = new ReadableStream({
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const { impl } = stubFetch({
+      onPage: (url) =>
+        url === dataUrl('BUILD1', 'a')
+          ? new Response(body, { status: 302, headers: { location: dataUrl('BUILD1', 'b') } })
+          : url === dataUrl('BUILD1', 'b')
+            ? json({ pageProps: {} })
+            : undefined,
+    });
+    await mk(impl).page('a');
+    expect(cancelled).toBe(true);
+  });
+
+  it('follows a redirect within maxpreps.com', async () => {
+    const { impl, calls } = stubFetch({
+      onPage: (url) =>
+        url === dataUrl('BUILD1', 'a')
+          ? redirect(dataUrl('BUILD1', 'b'))
+          : url === dataUrl('BUILD1', 'b')
+            ? json({ pageProps: { ok: true } })
+            : undefined,
+    });
+    await expect(mk(impl).page('a')).resolves.toEqual({ ok: true });
+    expect(calls).toContain(dataUrl('BUILD1', 'b'));
+  });
+
+  it('refuses a redirect to another host without requesting it', async () => {
+    const { impl, calls } = stubFetch({
+      onPage: (url) => (url === dataUrl('BUILD1', 'a') ? redirect('https://evil.example/x') : undefined),
+    });
+    await expect(mk(impl).page('a')).rejects.toMatchObject({ name: 'UnreachableError' });
+    expect(calls.some((u) => u.includes('evil.example'))).toBe(false);
+  });
+
+  it('gives up on a redirect loop', async () => {
+    const { impl } = stubFetch({ onPage: (url) => (url.includes('/_next/data/') ? redirect(url) : undefined) });
+    await expect(mk(impl).page('a')).rejects.toMatchObject({ name: 'UnreachableError' });
+  });
+});
