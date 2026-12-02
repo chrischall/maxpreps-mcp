@@ -9,6 +9,7 @@ import {
   decodeSchedule,
   decodeHomeAway,
   ROSTER_KEYS,
+  ROSTER_KEYS_LEGACY,
   CONTEST_KEYS,
   TEAM_KEYS,
 } from '../src/decode.js';
@@ -48,13 +49,14 @@ describe('deserializeObject', () => {
 
 describe('key lists match the site bundle', () => {
   it('has the expected field counts', () => {
-    expect(ROSTER_KEYS).toHaveLength(37);
+    expect(ROSTER_KEYS).toHaveLength(38);
+    expect(ROSTER_KEYS_LEGACY).toHaveLength(37);
     expect(CONTEST_KEYS).toHaveLength(41);
     expect(TEAM_KEYS).toHaveLength(32);
   });
 
   it('matches the arity of real payload rows', () => {
-    expect(mpRoster.athleteData[0]).toHaveLength(ROSTER_KEYS.length);
+    expect(mpRoster.athleteData[0]).toHaveLength(ROSTER_KEYS_LEGACY.length);
     expect(mpSchedule.contests[0]).toHaveLength(CONTEST_KEYS.length);
     const contest = deserializeObject(CONTEST_KEYS, mpSchedule.contests[0]) as Record<string, unknown>;
     expect(contest.currentTeam).toHaveLength(TEAM_KEYS.length);
@@ -176,5 +178,33 @@ describe('decodeSchedule', () => {
 
   it('returns [] when the payload has no contests array', () => {
     expect(decodeSchedule({})).toEqual([]);
+  });
+});
+
+describe('roster key-list width', () => {
+  const row = (keys: readonly string[], over: Record<string, unknown>) =>
+    keys.map((k) => (k in over ? over[k] : null));
+  const base = {
+    athleteId: 'a1', firstName: 'Ivan', lastName: 'Gutierrez', classYear: 10, jersey: '1',
+    isDeleted: false, hasStats: false, isCaptain: false, careerProfileId: 'c1',
+    canonicalUrl: 'https://www.maxpreps.com/x/athletes/ivan/',
+  };
+
+  it('decodes a 38-field row (isClaimed present) without shifting later fields', () => {
+    const r = row(ROSTER_KEYS, { ...base, isClaimed: true, createdOn: '2026-12-01T08:21:35' });
+    const [p] = decodeRoster({ athleteData: [r] });
+    expect(p.canonicalUrl).toBe('https://www.maxpreps.com/x/athletes/ivan/');
+    expect(p.careerProfileId).toBe('c1');
+    expect(p.name).toBe('Ivan Gutierrez');
+  });
+
+  it('still decodes the legacy 37-field row', () => {
+    const r = row(ROSTER_KEYS_LEGACY, base);
+    expect(decodeRoster({ athleteData: [r] })[0].canonicalUrl).toBe(base.canonicalUrl);
+  });
+
+  it('refuses an unrecognised row width instead of mislabelling', () => {
+    const r = [...row(ROSTER_KEYS, base), 'extra'];
+    expect(() => decodeRoster({ athleteData: [r] })).toThrow(/39 fields/);
   });
 });
