@@ -393,3 +393,33 @@ describe('healthcheck', () => {
     expect(r.error).toMatch(/unreachable|down|maxpreps/i);
   });
 });
+
+describe('redirect handling', () => {
+  const redirect = (to: string) => new Response(null, { status: 302, headers: { location: to } });
+
+  it('follows a redirect within maxpreps.com', async () => {
+    const { impl, calls } = stubFetch({
+      onPage: (url) =>
+        url === dataUrl('BUILD1', 'a')
+          ? redirect(dataUrl('BUILD1', 'b'))
+          : url === dataUrl('BUILD1', 'b')
+            ? json({ pageProps: { ok: true } })
+            : undefined,
+    });
+    await expect(mk(impl).page('a')).resolves.toEqual({ ok: true });
+    expect(calls).toContain(dataUrl('BUILD1', 'b'));
+  });
+
+  it('refuses a redirect to another host without requesting it', async () => {
+    const { impl, calls } = stubFetch({
+      onPage: (url) => (url === dataUrl('BUILD1', 'a') ? redirect('https://evil.example/x') : undefined),
+    });
+    await expect(mk(impl).page('a')).rejects.toThrow();
+    expect(calls.some((u) => u.includes('evil.example'))).toBe(false);
+  });
+
+  it('gives up on a redirect loop', async () => {
+    const { impl } = stubFetch({ onPage: (url) => (url.includes('/_next/data/') ? redirect(url) : undefined) });
+    await expect(mk(impl).page('a')).rejects.toThrow();
+  });
+});

@@ -28,6 +28,8 @@ try {
 
 const ORIGIN = 'https://www.maxpreps.com';
 const SERVICE = 'MaxPreps';
+const REDIRECT_HOSTS = new Set(['maxpreps.com', 'www.maxpreps.com', 'm.maxpreps.com']);
+const MAX_REDIRECTS = 5;
 
 // MaxPreps is a public site with no documented API and no rate-limit contract.
 // Space requests out so this server stays a well-behaved reader.
@@ -146,13 +148,29 @@ export class MaxPrepsClient {
         }
       });
       const request = (async (): Promise<Fetched> => {
-        const res = await this.fetchImpl(url, {
-          headers: { 'User-Agent': this.ua, Accept: accept },
-          signal,
-          redirect: 'follow',
-        });
-        const text = await res.text();
-        return { status: res.status, ok: res.ok, headers: res.headers, text };
+        // Redirects are followed by hand so every hop is re-checked against the
+        // MaxPreps host allow-list; an upstream open redirect cannot steer this
+        // server to an arbitrary host.
+        let target = url;
+        for (let hop = 0; ; hop++) {
+          const res = await this.fetchImpl(target, {
+            headers: { 'User-Agent': this.ua, Accept: accept },
+            signal,
+            redirect: 'manual',
+          });
+          const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
+          if (location) {
+            if (hop >= MAX_REDIRECTS) throw new Error('too many redirects');
+            const next = new URL(location, target);
+            if (next.protocol !== 'https:' || !REDIRECT_HOSTS.has(next.hostname.toLowerCase())) {
+              throw new Error(`refused redirect to ${next.hostname}`);
+            }
+            target = next.toString();
+            continue;
+          }
+          const text = await res.text();
+          return { status: res.status, ok: res.ok, headers: res.headers, text };
+        }
       })();
       // Swallow the loser's rejection so an abort after a win is not unhandled.
       request.catch(() => {});
