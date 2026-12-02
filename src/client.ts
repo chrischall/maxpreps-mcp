@@ -160,6 +160,9 @@ export class MaxPrepsClient {
           });
           const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
           if (location) {
+            // Release the unread redirect body, or undici holds its connection
+            // until the response is garbage-collected.
+            await res.body?.cancel().catch(() => {});
             if (hop >= MAX_REDIRECTS) throw new Error('too many redirects');
             const next = new URL(location, target);
             if (next.protocol !== 'https:' || !REDIRECT_HOSTS.has(next.hostname.toLowerCase())) {
