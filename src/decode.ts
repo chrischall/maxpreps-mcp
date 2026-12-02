@@ -1,3 +1,5 @@
+import { createHelpfulError } from '@chrischall/mcp-utils';
+
 /**
  * MaxPreps ships its roster and schedule payloads as bare positional arrays with
  * the field names stripped, then rehydrates them client-side. The three key lists
@@ -14,6 +16,21 @@
 type Row = unknown[];
 
 export const ROSTER_KEYS = [
+  'linkedAthlete', 'linkedParents', 'canStartChat', 'accountInformation', 'athleteId',
+  'firstName', 'lastName', 'classYear', 'jersey', 'heightInches', 'heightFeet', 'weight',
+  'position1', 'position2', 'position3', 'hasStats', 'isCaptain', 'isDeleted', 'photoUrl',
+  'secondaryPhotoUrl', 'weightClass', 'isPlayerOfTheGame', 'isFemale', 'bio', 'hasPhoto',
+  'rosterId', 'schoolId', 'sportSeasonId', 'sportSeasonName', 'careerProfileId', 'isClaimed', 'createdOn',
+  'canonicalUrl', 'formattedPositions', 'formattedName', 'formattedHeight', 'calculatedHeight',
+  'formattedClassYear',
+] as const;
+
+/**
+ * The 37-field list MaxPreps shipped before it added `isClaimed` after
+ * `careerProfileId`. Kept so older captures (and any cached/archived payload) still
+ * decode; the live site now sends 38 fields.
+ */
+export const ROSTER_KEYS_LEGACY = [
   'linkedAthlete', 'linkedParents', 'canStartChat', 'accountInformation', 'athleteId',
   'firstName', 'lastName', 'classYear', 'jersey', 'heightInches', 'heightFeet', 'weight',
   'position1', 'position2', 'position3', 'hasStats', 'isCaptain', 'isDeleted', 'photoUrl',
@@ -132,9 +149,30 @@ const asRecord = (v: unknown): Props => (v && typeof v === 'object' ? (v as Prop
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 
+/**
+ * Pick the key list that matches the width of the roster rows on the wire.
+ *
+ * Positional decoding is only safe when the list and the row line up exactly: a
+ * field inserted mid-row shifts every later name while the JSON still looks
+ * plausible (this is how `canonicalUrl` once came back as a timestamp). So an
+ * unrecognised width is an error, never a best-effort decode.
+ */
+function rosterKeysFor(rows: unknown): readonly string[] {
+  const first = Array.isArray(rows) ? rows.find((r) => Array.isArray(r)) : undefined;
+  if (!Array.isArray(first)) return ROSTER_KEYS; // empty or already-hydrated payload
+  if (first.length === ROSTER_KEYS.length) return ROSTER_KEYS;
+  if (first.length === ROSTER_KEYS_LEGACY.length) return ROSTER_KEYS_LEGACY;
+  throw createHelpfulError(
+    `MaxPreps roster rows now have ${first.length} fields; this server decodes ${ROSTER_KEYS_LEGACY.length} or ${ROSTER_KEYS.length}.`,
+    {
+      hint: 'MaxPreps changed its roster payload, so decoding would mislabel fields. Re-derive ROSTER_KEYS from the site bundle (docs/MAXPREPS-API.md) and update src/decode.ts.',
+    },
+  );
+}
+
 /** Decode `pageProps.athleteData` from a team roster page. */
 export function decodeRoster(pageProps: Props, opts: DecodeOptions = {}): RosterPlayer[] {
-  return deserializeArray(ROSTER_KEYS, pageProps.athleteData)
+  return deserializeArray(rosterKeysFor(pageProps.athleteData), pageProps.athleteData)
     .map((r) => {
       const a = asRecord(r);
       const feet = num(a.heightFeet);
