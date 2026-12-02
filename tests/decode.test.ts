@@ -208,3 +208,40 @@ describe('roster key-list width', () => {
     expect(() => decodeRoster({ athleteData: [r] })).toThrow(/39 fields/);
   });
 });
+
+describe('schedule key-list width', () => {
+  const team = (keys: readonly string[], over: Record<string, unknown> = {}) =>
+    keys.map((k) => (k in over ? over[k] : null));
+  const contest = (cw = CONTEST_KEYS.length, tw = TEAM_KEYS.length) => {
+    const mine = team(TEAM_KEYS, { formattedName: 'Us', score: 50, homeAwayType: 0 }).slice(0, tw);
+    while (mine.length < tw) mine.push(null);
+    const theirs = team(TEAM_KEYS, { formattedName: 'Them', score: 40 }).slice(0, tw);
+    while (theirs.length < tw) theirs.push(null);
+    const row = CONTEST_KEYS.map((k) =>
+      k === 'currentTeam' ? mine : k === 'opponentTeam' ? theirs : k === 'date' ? '2026-12-01T19:00:00' : null,
+    );
+    return row.slice(0, cw).concat(Array(Math.max(0, cw - row.length)).fill(null));
+  };
+
+  it('decodes a correctly sized schedule', () => {
+    const [g] = decodeSchedule({ contests: [contest()] }, { includeDeleted: true });
+    expect(g.opponent).toBe('Them');
+    expect(g.teamScore).toBe(50);
+    expect(g.opponentScore).toBe(40);
+  });
+
+  it('refuses a contest row of unexpected width', () => {
+    expect(() => decodeSchedule({ contests: [contest(CONTEST_KEYS.length + 1)] })).toThrow(/contest rows now have 42/);
+  });
+
+  it('refuses a team row of unexpected width', () => {
+    expect(() => decodeSchedule({ contests: [contest(CONTEST_KEYS.length, TEAM_KEYS.length + 1)] })).toThrow(
+      /contest team rows now have 33/,
+    );
+  });
+
+  it('passes an empty or already-hydrated payload through', () => {
+    expect(decodeSchedule({ contests: [] })).toEqual([]);
+    expect(decodeSchedule({})).toEqual([]);
+  });
+});

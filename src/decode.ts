@@ -214,9 +214,35 @@ function jerseySortKey(jersey: string | null): number {
   return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
 }
 
+/**
+ * Refuse a positional row whose width differs from its key list.
+ *
+ * Positional decoding is only safe when list and row line up exactly: a field
+ * inserted mid-row shifts every later name while the JSON still looks plausible
+ * (this is how the roster's `canonicalUrl` once came back as a timestamp). Rows
+ * that are already hydrated objects, and null rows, pass through untouched.
+ */
+function assertRowWidth(label: string, keys: readonly string[], row: unknown): void {
+  if (!Array.isArray(row) || row.length === keys.length) return;
+  throw createHelpfulError(
+    `MaxPreps ${label} rows now have ${row.length} fields; this server decodes ${keys.length}.`,
+    {
+      hint: `MaxPreps changed its ${label} payload, so decoding would mislabel fields. Re-derive the key list from the site bundle (docs/MAXPREPS-API.md) and update src/decode.ts.`,
+    },
+  );
+}
+
 /** Decode `pageProps.contests` from a team schedule page. */
 export function decodeSchedule(pageProps: Props, opts: DecodeOptions = {}): Game[] {
   const rows = Array.isArray(pageProps.contests) ? pageProps.contests : [];
+  // Every row of a payload shares one shape, so the first of each kind is enough.
+  const firstContest = rows.find((r) => Array.isArray(r));
+  assertRowWidth('contest', CONTEST_KEYS, firstContest);
+  if (Array.isArray(firstContest)) {
+    const teamAt = (k: string) => firstContest[(CONTEST_KEYS as readonly string[]).indexOf(k)];
+    assertRowWidth('contest team', TEAM_KEYS, teamAt('currentTeam'));
+    assertRowWidth('contest team', TEAM_KEYS, teamAt('opponentTeam'));
+  }
   return rows
     .map((row) => {
       const c = asRecord(deserializeObject(CONTEST_KEYS, row));
