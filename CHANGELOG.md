@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.1](https://github.com/chrischall/maxpreps-mcp/compare/v1.2.0...v1.2.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **client:** re-check the host on every redirect hop ([#123](https://github.com/chrischall/maxpreps-mcp/issues/123)) ([93246dd](https://github.com/chrischall/maxpreps-mcp/commit/93246dd449aef9b20de866c05f4607cf3574c20d))
+* **decode:** handle the 38-field roster rows MaxPreps now sends ([#122](https://github.com/chrischall/maxpreps-mcp/issues/122)) ([c9692e5](https://github.com/chrischall/maxpreps-mcp/commit/c9692e5df03be42bf36be0706272f250965b72f0))
+* **deps:** bump @chrischall/mcp-utils ([#114](https://github.com/chrischall/maxpreps-mcp/issues/114)) ([9e3382a](https://github.com/chrischall/maxpreps-mcp/commit/9e3382a1d1b55bff7930fec0cfc0353737895b79))
+* **deps:** bump @chrischall/mcp-utils ([#118](https://github.com/chrischall/maxpreps-mcp/issues/118)) ([72ec1f7](https://github.com/chrischall/maxpreps-mcp/commit/72ec1f733801ee72d328ac78abae49c161e6d31b))
+* **deps:** bump the production-dependencies group with 2 updates ([#116](https://github.com/chrischall/maxpreps-mcp/issues/116)) ([c8bc045](https://github.com/chrischall/maxpreps-mcp/commit/c8bc045d5edfe9599e1a900a2c5e32fd262dacbd))
+
 ## [1.2.0](https://github.com/chrischall/maxpreps-mcp/compare/v1.1.9...v1.2.0) (2026-11-04)
 
 
