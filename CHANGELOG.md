@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2](https://github.com/chrischall/maxpreps-mcp/compare/v1.2.1...v1.2.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **decode:** refuse schedule rows whose width no longer matches the key lists ([#124](https://github.com/chrischall/maxpreps-mcp/issues/124)) ([b234c77](https://github.com/chrischall/maxpreps-mcp/commit/b234c7755c48647e31fe4796761006f42ce1ac4c))
+* **deps:** bump cross-spawn ([#125](https://github.com/chrischall/maxpreps-mcp/issues/125)) ([bfa1472](https://github.com/chrischall/maxpreps-mcp/commit/bfa1472a4f51a4332469b0ea91f55395c8e0929b))
+
 ## [1.2.1](https://github.com/chrischall/maxpreps-mcp/compare/v1.2.0...v1.2.1) (2026-12-02)
 
 
