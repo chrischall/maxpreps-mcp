@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/chrischall/maxpreps-mcp/compare/v1.2.2...v1.2.3) (2026-12-05)
+
+
+### Bug Fixes
+
+* adopt mcp-utils 3.13 shared kit (brief view, mint hints, bridge port) ([#128](https://github.com/chrischall/maxpreps-mcp/issues/128)) ([be8b6c0](https://github.com/chrischall/maxpreps-mcp/commit/be8b6c07f245f5eea062fc53f97e611cfccf416e))
+
 ## [1.2.2](https://github.com/chrischall/maxpreps-mcp/compare/v1.2.1...v1.2.2) (2026-12-03)
 
 
