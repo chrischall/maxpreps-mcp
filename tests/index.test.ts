@@ -10,6 +10,7 @@ import { registerRankingsTools } from '../src/tools/rankings.js';
 import { registerStandingsTools } from '../src/tools/standings.js';
 import { registerStatLeaderTools } from '../src/tools/statleaders.js';
 import { registerUtilityTools } from '../src/tools/utilities.js';
+import { annotationProblems, type ListedTool } from '@chrischall/mcp-utils/test';
 import { createTestHarness } from './helpers.js';
 
 const registerAll = (server: Parameters<typeof registerSearchTools>[0]) => {
@@ -61,6 +62,10 @@ describe('tool registry', () => {
   // `harness.listTools()` projects to names only, so go through the client for
   // the full descriptors.
   const fullTools = async () => (await harness.client.listTools()).tools;
+
+  it('annotates every tool per the fleet rules', async () => {
+    expect(annotationProblems((await fullTools()) as ListedTool[])).toEqual([]);
+  });
 
   it('marks every tool read-only — this server has no write path', async () => {
     const mutating = (await fullTools()).filter((t) => t.annotations?.readOnlyHint !== true);

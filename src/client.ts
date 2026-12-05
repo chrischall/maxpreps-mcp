@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  assertAllowedUrl,
   loadDotenvSafely,
   readEnvVar,
   buildQueryString,
@@ -28,7 +29,7 @@ try {
 
 const ORIGIN = 'https://www.maxpreps.com';
 const SERVICE = 'MaxPreps';
-const REDIRECT_HOSTS = new Set(['maxpreps.com', 'www.maxpreps.com', 'm.maxpreps.com']);
+const REDIRECT_HOSTS = ['maxpreps.com', 'www.maxpreps.com', 'm.maxpreps.com'] as const;
 const MAX_REDIRECTS = 5;
 
 // MaxPreps is a public site with no documented API and no rate-limit contract.
@@ -164,11 +165,8 @@ export class MaxPrepsClient {
             // until the response is garbage-collected.
             await res.body?.cancel().catch(() => {});
             if (hop >= MAX_REDIRECTS) throw new Error('too many redirects');
-            const next = new URL(location, target);
-            if (next.protocol !== 'https:' || !REDIRECT_HOSTS.has(next.hostname.toLowerCase())) {
-              throw new Error(`refused redirect to ${next.hostname}`);
-            }
-            target = next.toString();
+            // https only, MaxPreps hosts only, no credentials in the URL.
+            target = assertAllowedUrl(new URL(location, target), { allowHosts: REDIRECT_HOSTS }).toString();
             continue;
           }
           const text = await res.text();

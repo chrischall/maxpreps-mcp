@@ -1,4 +1,4 @@
-import { createHelpfulError } from '@chrischall/mcp-utils';
+import { asRecord, createHelpfulError } from '@chrischall/mcp-utils';
 
 /**
  * MaxPreps ships its roster and schedule payloads as bare positional arrays with
@@ -145,7 +145,6 @@ export interface DecodeOptions {
 }
 
 type Props = Record<string, unknown>;
-const asRecord = (v: unknown): Props => (v && typeof v === 'object' ? (v as Props) : {});
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 
@@ -174,7 +173,7 @@ function rosterKeysFor(rows: unknown): readonly string[] {
 export function decodeRoster(pageProps: Props, opts: DecodeOptions = {}): RosterPlayer[] {
   return deserializeArray(rosterKeysFor(pageProps.athleteData), pageProps.athleteData)
     .map((r) => {
-      const a = asRecord(r);
+      const a = asRecord(r) ?? {};
       const feet = num(a.heightFeet);
       const inches = num(a.heightInches);
       const classYear = num(a.classYear);
@@ -245,9 +244,9 @@ export function decodeSchedule(pageProps: Props, opts: DecodeOptions = {}): Game
   }
   return rows
     .map((row) => {
-      const c = asRecord(deserializeObject(CONTEST_KEYS, row));
-      const mine = asRecord(deserializeObject(TEAM_KEYS, c.currentTeam));
-      const theirs = asRecord(deserializeObject(TEAM_KEYS, c.opponentTeam));
+      const c = asRecord(deserializeObject(CONTEST_KEYS, row)) ?? {};
+      const mine = asRecord(deserializeObject(TEAM_KEYS, c.currentTeam)) ?? {};
+      const theirs = asRecord(deserializeObject(TEAM_KEYS, c.opponentTeam)) ?? {};
       return {
         date: str(c.date),
         opponent: str(theirs.formattedName),

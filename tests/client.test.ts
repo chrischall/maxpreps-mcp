@@ -450,6 +450,23 @@ describe('redirect handling', () => {
     expect(calls.some((u) => u.includes('evil.example'))).toBe(false);
   });
 
+  it('refuses a plain-http redirect, even to maxpreps.com', async () => {
+    const { impl, calls } = stubFetch({
+      onPage: (url) => (url === dataUrl('BUILD1', 'a') ? redirect('http://www.maxpreps.com/x') : undefined),
+    });
+    await expect(mk(impl).page('a')).rejects.toMatchObject({ name: 'UnreachableError' });
+    expect(calls.some((u) => u.startsWith('http://'))).toBe(false);
+  });
+
+  it('refuses a redirect carrying credentials in the URL', async () => {
+    const { impl, calls } = stubFetch({
+      onPage: (url) =>
+        url === dataUrl('BUILD1', 'a') ? redirect('https://user:pw@www.maxpreps.com/x') : undefined,
+    });
+    await expect(mk(impl).page('a')).rejects.toMatchObject({ name: 'UnreachableError' });
+    expect(calls.some((u) => u.includes('@'))).toBe(false);
+  });
+
   it('gives up on a redirect loop', async () => {
     const { impl } = stubFetch({ onPage: (url) => (url.includes('/_next/data/') ? redirect(url) : undefined) });
     await expect(mk(impl).page('a')).rejects.toMatchObject({ name: 'UnreachableError' });
