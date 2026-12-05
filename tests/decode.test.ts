@@ -212,7 +212,7 @@ describe('roster key-list width', () => {
 describe('schedule key-list width', () => {
   const team = (keys: readonly string[], over: Record<string, unknown> = {}) =>
     keys.map((k) => (k in over ? over[k] : null));
-  const contest = (cw = CONTEST_KEYS.length, tw = TEAM_KEYS.length) => {
+  const contest = (cw: number = CONTEST_KEYS.length, tw: number = TEAM_KEYS.length) => {
     const mine = team(TEAM_KEYS, { formattedName: 'Us', score: 50, homeAwayType: 0 }).slice(0, tw);
     while (mine.length < tw) mine.push(null);
     const theirs = team(TEAM_KEYS, { formattedName: 'Them', score: 40 }).slice(0, tw);
