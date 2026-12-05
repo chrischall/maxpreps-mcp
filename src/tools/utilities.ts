@@ -18,7 +18,7 @@ export function registerUtilityTools(server: McpServer): void {
       annotations: toolAnnotations({
         title: 'Check MaxPreps connectivity',
         readOnly: true,
-        idempotent: false,
+        idempotent: true,
         openWorld: true,
       }),
       inputSchema: z.object({}),
