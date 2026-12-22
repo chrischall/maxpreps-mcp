@@ -35,16 +35,16 @@ describe('packaging (shared fleet checks)', () => {
 });
 
 describe('allowScripts', () => {
-  // An approval for a version the lock does not install vets nothing — and a
-  // strict allow-scripts run would skip the installed package's postinstall.
-  it('approves exactly the versions the lockfile installs', () => {
+  // Denied by name, never approved by version: a pinned approval
+  // (`esbuild@0.28.2`) stops matching at the next Dependabot bump. esbuild ships
+  // its binary as a platform package, so it needs no postinstall.
+  it('denies, by name, every locked package that has an install script', () => {
     const pkg = readJson<{ allowScripts?: Record<string, boolean> }>('package.json');
-    const lock = readJson<{ packages: Record<string, { version?: string }> }>('package-lock.json');
-    const stale = Object.keys(pkg.allowScripts ?? {}).filter((key) => {
-      const at = key.lastIndexOf('@');
-      const name = key.slice(0, at);
-      return lock.packages[`node_modules/${name}`]?.version !== key.slice(at + 1);
-    });
-    expect(stale).toEqual([]);
+    const lock = readJson<{ packages: Record<string, { hasInstallScript?: boolean }> }>('package-lock.json');
+    const scripted = Object.entries(lock.packages)
+      .filter(([path, entry]) => path !== '' && entry.hasInstallScript)
+      .map(([path]) => path.split('node_modules/').pop() as string);
+    const denied = Object.fromEntries(scripted.map((name) => [name, false]));
+    expect(pkg.allowScripts).toEqual(denied);
   });
 });
