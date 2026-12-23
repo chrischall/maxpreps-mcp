@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.4](https://github.com/chrischall/maxpreps-mcp/compare/v1.2.3...v1.2.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#137](https://github.com/chrischall/maxpreps-mcp/issues/137)) ([ce1d8eb](https://github.com/chrischall/maxpreps-mcp/commit/ce1d8eb4cdf172437cbd20ed25f2b8b9319f176f))
+* **deps:** bump the MCP SDK to 2.6.0 ([#139](https://github.com/chrischall/maxpreps-mcp/issues/139)) ([3be6b2f](https://github.com/chrischall/maxpreps-mcp/commit/3be6b2f15f9dbb8ac90019fb6ecf68b07f5b5f93))
+
 ## [1.2.3](https://github.com/chrischall/maxpreps-mcp/compare/v1.2.2...v1.2.3) (2026-12-19)
 
 
